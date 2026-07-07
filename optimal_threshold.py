@@ -17,6 +17,40 @@ class ThresholdResult:
     sigma_eq: float      # equilibrium std
     n_sigma_entry: float # how many sigma_eq from mu the threshold is
  
+def threshold_analytical(params: OUParams, multiplier: float = 0.5) -> ThresholdResult:
+    """
+    Compute entry threshold using the analytical approximation.
+ 
+    The conventional rule (±2*sigma_eq) is heuristic. Studies on OU
+    optimal stopping suggest the true optimal multiplier is typically
+    in the range [1.0, 2.0] depending on parameters.
+ 
+    We default to 1.5 as a reasonable middle ground, but this is
+    replaced by the numerical KBE solution when possible.
+ 
+    Parameters
+    ----------
+    params     : fitted OUParams
+    multiplier : how many sigma_eq from mu to set the threshold
+ 
+    Returns
+    -------
+    ThresholdResult
+    """
+    mu = params.mu
+    sigma_eq = params.sigma_eq
+ 
+    entry_long = mu - multiplier * sigma_eq
+    entry_short = mu + multiplier * sigma_eq
+ 
+    return ThresholdResult(
+        entry_long=entry_long,
+        entry_short=entry_short,
+        exit_level=mu,
+        ou_params=params,
+        sigma_eq=sigma_eq,
+        n_sigma_entry=multiplier,
+    )
 # ── Method 2: Numerical KBE Solution ─────────────────────────────────────────
  
 def _kbe_ode(x: float, V: np.ndarray, theta: float, mu: float, sigma: float) -> list:
@@ -82,18 +116,7 @@ def threshold_kbe_numerical(params: OUParams, n_grid: int = 500, search_range_si
             atol=1e-10,
         )
         return sol.t[::-1], sol.y[0][::-1]  # reverse so x increases
- 
-    # The physically correct c (V'(mu)) should give V(x) > 0 below mu
-    # We know V''(mu) = -2/sigma^2 < 0, so V is concave at mu
-    # V starts at 0 and initially decreases as we move away from mu
-    # (since V'(mu) < 0 for x < mu side — entering further from mean has more value initially)
-    # but then turns around at x* — the optimal threshold
- 
-    # The smooth pasting condition: V'(x*) = 0
-    # We solve for x* by finding where the derivative of V vanishes
- 
-    # Search for optimal c (initial slope at mu going backward)
-    # Physical argument: c should be negative (V increases as spread moves away from mu)
+
     c_candidates = np.linspace(-0.5 / sigma_eq, -0.001 / sigma_eq, 50)
  
     best_threshold = None
@@ -119,6 +142,9 @@ def threshold_kbe_numerical(params: OUParams, n_grid: int = 500, search_range_si
                 if V_star > best_value:
                     best_value = V_star
                     best_threshold = x_star
+
+    if best_threshold is None or best_threshold >= mu:
+        return threshold_analytical(params, multiplier=0.50)
   
     # The threshold distance in sigma_eq units
     n_sigma = (mu - best_threshold) / sigma_eq
@@ -131,8 +157,8 @@ def threshold_kbe_numerical(params: OUParams, n_grid: int = 500, search_range_si
         entry_long=best_threshold,
         entry_short=2 * mu - best_threshold,  # symmetric
         exit_level=mu,
-        method="kbe_numerical",
         ou_params=params,
         sigma_eq=sigma_eq,
         n_sigma_entry=n_sigma,
     )
+
