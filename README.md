@@ -87,7 +87,7 @@ To eliminate look-ahead bias, all parameters are estimated on a rolling 252-day 
 ## Installation
 
 ```bash
-git clone https://github.com/yourusername/pairs-trading-optimal-threshold.git
+git clone https://github.com/sbaijal/pairs-trading-optimal-threshold.git
 cd pairs-trading-optimal-threshold
 pip install -r requirements.txt
 ```
