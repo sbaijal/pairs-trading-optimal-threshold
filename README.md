@@ -84,33 +84,6 @@ To eliminate look-ahead bias, all parameters are estimated on a rolling 252-day 
 
 ---
 
-## Project Structure
-
-```
-pairs-trading-optimal-threshold/
-│
-├── data/
-│   ├── fetch.py              # Nifty 50 price download via yfinance
-│   └── synthetic.py          # Synthetic cointegrated pair generator for testing
-│
-├── models/
-│   ├── cointegration.py      # Engle-Granger cointegration, hedge ratio estimation
-│   ├── ou_mle.py             # OU parameter estimation — Gaussian and Student-t MLE
-│   └── optimal_threshold.py  # KBE numerical solver and analytical approximation
-│
-├── backtest/
-│   └── engine.py             # Walk-forward backtest engine and performance evaluation
-│
-├── results/
-│   └── backtest_results.png  # Diagnostic plots
-│
-├── main.py                   # Pipeline entry point
-├── requirements.txt
-└── README.md
-```
-
----
-
 ## Installation
 
 ```bash
